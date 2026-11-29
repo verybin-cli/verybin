@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="verybin — encrypted pastes to verybin.com from the Linux command line. Single static binary, zero runtime dependencies, client-side AES-256-GCM.">
-<title>verybin — encrypted pastes from the command line</title>
+<meta name="description" content="Verybin CLI — encrypted pastes to verybin.com from the Linux command line. Single static binary, zero runtime dependencies, client-side AES-256-GCM.">
+<title>Verybin CLI — encrypted pastes from the command line</title>
 <style>
   :root {
-    --bg: #0d1117; --panel: #161b22; --border: #30363d;
-    --text: #c9d1d9; --dim: #8b949e; --accent: #ffe57e; --green: #3fb950;
+    --bg: #ffffff; --panel: #f6f8fa; --border: #d8dee4;
+    --text: #1f2328; --dim: #656d76; --accent: #ffe57e; --link: #8a6300;
+    --term-bg: #0d1117; --term-border: #30363d; --term-text: #e6edf3;
   }
   * { box-sizing: border-box; margin: 0; }
   body {
@@ -16,46 +17,49 @@
     font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   .wrap { max-width: 840px; margin: 0 auto; padding: 48px 24px 64px; }
-  h1 { font-size: 2.6rem; letter-spacing: -0.02em; color: var(--accent); }
-  h1 code { font: inherit; }
-  .tagline { color: var(--dim); font-size: 1.15rem; margin: 8px 0 32px; }
-  h2 { font-size: 1.3rem; margin: 48px 0 16px; color: #f0f6fc; }
+  h1 {
+    font-size: 2.4rem; letter-spacing: -0.02em; color: var(--text);
+    background: var(--accent); display: inline-block;
+    padding: 4px 18px; border-radius: 14px;
+  }
+  .tagline { color: var(--dim); font-size: 1.15rem; margin: 16px 0 32px; }
+  h2 { font-size: 1.3rem; margin: 48px 0 16px; color: var(--text); }
   p { margin: 10px 0; }
-  a { color: var(--accent); text-decoration: none; }
+  a { color: var(--link); text-decoration: none; }
   a:hover { text-decoration: underline; }
   code {
     font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     background: var(--panel); border: 1px solid var(--border);
-    border-radius: 6px; padding: 2px 6px; color: #e6edf3; white-space: nowrap;
+    border-radius: 6px; padding: 2px 6px; color: var(--text); white-space: nowrap;
   }
   pre {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    background: var(--term-bg); border: 1px solid var(--term-border); border-radius: 10px;
     padding: 18px 20px; overflow-x: auto;
     font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    line-height: 1.7; margin: 14px 0;
+    line-height: 1.7; margin: 14px 0; color: var(--term-text);
   }
-  pre code { background: none; border: none; padding: 0; white-space: pre; }
-  .p { color: var(--green); }      /* prompt */
-  .c { color: var(--dim); }        /* comment */
-  .u { color: var(--accent); }     /* url / highlight */
+  pre code { background: none; border: none; padding: 0; color: var(--term-text); white-space: pre; }
+  .p { color: #3fb950; }      /* prompt */
+  .c { color: #8b949e; }      /* comment */
+  .u { color: #ffe57e; }      /* url / highlight */
   table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.95rem; }
   th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { color: var(--dim); font-weight: 600; }
   td code { white-space: normal; }
   ul { padding-left: 22px; } li { margin: 6px 0; }
   .hero {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    background: var(--term-bg); border: 1px solid var(--term-border); border-radius: 12px;
     padding: 20px 22px; margin-top: 12px;
   }
   .hero .bar { display: flex; gap: 6px; margin-bottom: 14px; }
-  .hero .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--border); }
+  .hero .dot { width: 11px; height: 11px; border-radius: 50%; background: #30363d; }
   footer { margin-top: 64px; color: var(--dim); font-size: 0.9rem; border-top: 1px solid var(--border); padding-top: 20px; }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <h1><code>verybin</code></h1>
+  <h1>Verybin CLI</h1>
   <p class="tagline">Turn command-line output into end-to-end encrypted share links — one pipe, one URL.</p>
 
   <div class="hero">
@@ -68,7 +72,7 @@
 
   <h2>What is this?</h2>
   <p>
-    <code>verybin</code> is a small standalone CLI that uploads text to
+    <strong>Verybin CLI</strong> is a small standalone tool that uploads text to
     <a href="https://www.verybin.com/">verybin.com</a> (a
     <a href="https://privatebin.info/">PrivateBin</a> instance) with
     <strong>client-side encryption</strong>. Everything is encrypted in the binary
@@ -151,7 +155,7 @@ tail -n 100 /var/log/syslog | verybin | xargs -I {} echo "Paste: {}"</code></pre
   </p>
 
   <footer>
-    verybin CLI · client-side encryption, server-side blindness · the key in
+    Verybin CLI · client-side encryption, server-side blindness · the key in
     the URL fragment never leaves your machine
   </footer>
 
