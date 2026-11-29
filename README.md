@@ -3,8 +3,8 @@
 Minimal encrypted-paste CLI for [verybin.com](https://www.verybin.com/).
 Pure Go, zero runtime dependencies — a single static Linux binary.
 
-Data is encrypted **client-side** (AES-256-GCM, PBKDF2-HMAC-SHA256) exactly like
-the verybin web frontend (PrivateBin 1.2.x, SJCL-compatible wire format); the
+Data is encrypted **client-side** (AES-256-GCM, PBKDF2-HMAC-SHA256) exactly
+like the verybin web frontend (SJCL-compatible wire format); the
 server never sees plaintext or the key. The decryption key lives only in the
 URL fragment, which is never sent to the server.
 

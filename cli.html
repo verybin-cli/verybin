@@ -143,7 +143,7 @@ tail -n 100 /var/log/syslog | verybin | xargs -I {} echo "Paste: {}"</code></pre
 
   <h2>How it works</h2>
   <p>
-    Wire-compatible with verybin's own web frontend (PrivateBin 1.2.x):
+    Wire-compatible with verybin's own web frontend:
     PBKDF2-HMAC-SHA256 key derivation, AES-256-GCM encryption, DEFLATE
     compression — implemented in pure Go and verified end-to-end against the
     site's live frontend, including password and burn-after-reading pastes.

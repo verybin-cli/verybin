@@ -1,7 +1,7 @@
 // verybin — minimal encrypted-paste CLI for verybin.com (PrivateBin client).
 //
 // Wire format, verified end-to-end against verybin.com's own frontend
-// (PrivateBin 1.2.x, see probe.mjs and .refs/pb121/ for the JS references):
+// (see probe.mjs and .refs/pb121/ for the JS references):
 //
 //	key    = 32 random bytes, base64 (SJCL-style, padded) → URL fragment
 //	PBKDF2 = HMAC-SHA256 over the key STRING (+ hex(sha256(password)) if set),
