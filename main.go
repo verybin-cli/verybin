@@ -44,7 +44,7 @@ const (
 
 // ponytail: client-side cap only; verybin's real server limit is unknown.
 // Raise it if the server proves more generous.
-const maxSize = 10 << 20 // 10 MiB
+const maxSize = 5 << 20 // 5 MiB
 
 var validExpires = map[string]bool{
 	"5min": true, "10min": true, "1hour": true, "1day": true,

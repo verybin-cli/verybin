@@ -54,7 +54,7 @@ tail -n 100 /var/log/syslog | verybin > paste-url.txt
 ## Safety defaults
 
 - refuses empty input; prints help when stdin is a terminal (won't hang waiting)
-- 10 MiB client-side upload limit; rejects non-UTF-8 input (binary not supported)
+- 5 MiB client-side upload limit; rejects non-UTF-8 input (binary not supported)
 - defaults to 1-day expiry to limit exposure of sensitive logs
 - never writes plaintext temp files; the key is only ever printed once, to stdout
 - HTTPS certificate verification is always on (no skip flag exists)

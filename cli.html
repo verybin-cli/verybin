@@ -134,7 +134,7 @@ tail -n 100 /var/log/syslog | verybin | xargs -I {} echo "Paste: {}"</code></pre
   <h2>Safety defaults</h2>
   <ul>
     <li>Refuses empty input; prints help instead of hanging when stdin is a terminal</li>
-    <li>10 MiB client-side upload limit; rejects non-UTF-8 input</li>
+    <li>5 MiB client-side upload limit; rejects non-UTF-8 input</li>
     <li>Defaults to 1-day expiry to limit the exposure of sensitive logs</li>
     <li>No plaintext temp files; the key is printed exactly once, to stdout</li>
     <li>TLS certificate verification is always on — there is no skip flag</li>
