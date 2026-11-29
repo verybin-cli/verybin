@@ -37,7 +37,7 @@ import (
 )
 
 const (
-	version       = "0.1.2"
+	version       = "0.1.3"
 	defaultServer = "https://www.verybin.com/"
 	iterations    = 10000 // SJCL default iter 1E4 — must match the site's frontend
 )
@@ -46,8 +46,11 @@ const (
 // Raise it if the server proves more generous.
 const maxSize = 5 << 20 // 5 MiB
 
+// verybin.com's server silently falls back to its default expiry (one month)
+// for unknown values, so the CLI rejects anything it doesn't list. This set
+// mirrors the options verybin.com's frontend offers.
 var validExpires = map[string]bool{
-	"5min": true, "10min": true, "1hour": true, "1day": true,
+	"5min": true, "1hour": true, "1day": true,
 	"1week": true, "1month": true, "1year": true, "never": true,
 }
 
@@ -185,7 +188,7 @@ func main() {
 	f.SetOutput(os.Stderr)
 	f.Usage = func() { usage(os.Stderr, f); os.Exit(2) }
 	help := f.Bool("help", false, "show this help and exit")
-	expire := f.String("expire", "1day", `paste lifetime: 5min|10min|1hour|1day|1week|1month|1year|never`)
+	expire := f.String("expire", "1day", `paste lifetime: 5min|1hour|1day|1week|1month|1year|never`)
 	format := f.String("format", "plaintext", `syntax highlighting: plaintext|sourcecode|markdown`)
 	server := f.String("server", defaultServer, "PrivateBin instance base URL")
 	passwordFlag := f.Bool("password", false, "prompt for a password (interactive, never via argv)")
@@ -204,7 +207,7 @@ func main() {
 		return
 	}
 	if *expire == "" || !validExpires[*expire] {
-		die("invalid --expire %q (want 5min, 10min, 1hour, 1day, 1week, 1month, 1year or never)", *expire)
+		die("invalid --expire %q (want 5min, 1hour, 1day, 1week, 1month, 1year or never; verybin.com silently applies a 30-day default to unknown values)", *expire)
 	}
 	if !validFormats[*format] {
 		die("invalid --format %q (want plaintext, sourcecode or markdown)", *format)

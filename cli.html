@@ -121,7 +121,7 @@ tail -n 100 /var/log/syslog | verybin | xargs -I {} echo "Paste: {}"</code></pre
   <h2>Flags</h2>
   <table>
     <tr><th>Flag</th><th>Meaning</th></tr>
-    <tr><td><code>--expire</code></td><td>Paste lifetime: <code>5min</code> <code>10min</code> <code>1hour</code> <code>1day</code> (default) <code>1week</code> <code>1month</code> <code>1year</code> <code>never</code></td></tr>
+    <tr><td><code>--expire</code></td><td>Paste lifetime: <code>5min</code> <code>1hour</code> <code>1day</code> (default) <code>1week</code> <code>1month</code> <code>1year</code> <code>never</code></td></tr>
     <tr><td><code>--format</code></td><td>Syntax highlighting: <code>plaintext</code> (default), <code>sourcecode</code>, <code>markdown</code></td></tr>
     <tr><td><code>--password</code></td><td>Prompt for a password interactively on the TTY; derived into the key, never sent to the server</td></tr>
     <tr><td><code>--burn</code></td><td>Burn after reading — the paste self-destructs on first view</td></tr>

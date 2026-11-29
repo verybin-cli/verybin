@@ -37,7 +37,7 @@ the same script — the installer itself doesn't change.
 echo "Hello verybin" | verybin                     # from a pipe (default: expires in 1 day)
 tail -n 30 /var/log/apache2/error.log | verybin    # log to shareable link
 verybin < error.log                                # from a file
-verybin --expire 1week error.log                   # 5min|10min|1hour|1day|1week|1month|1year|never
+verybin --expire 1week error.log                   # 5min|1hour|1day|1week|1month|1year|never
 cat secret.txt | verybin --password                # interactive prompt, never in argv/history
 cat secret.txt | verybin --burn                    # burn after reading
 cat error.log | verybin --json                     # {"url":...,"id":...,"deletetoken":...}
