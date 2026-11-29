@@ -37,7 +37,7 @@ import (
 )
 
 const (
-	version       = "0.1.3"
+	version       = "0.1.4"
 	defaultServer = "https://www.verybin.com/"
 	iterations    = 10000 // SJCL default iter 1E4 — must match the site's frontend
 )
@@ -139,7 +139,20 @@ func encrypt(text, password string) (blob string, keyStr string) {
 	if err := fw.Close(); err != nil {
 		die("compress: %v", err)
 	}
-	plain := base64.StdEncoding.EncodeToString(z.Bytes())
+	// compress(): deflate, then Base64.toBase64 — which on verybin (base64-2.4.5)
+	// is btoa(utob(u)): every byte ≥ 0x80 is UTF-8-escaped before base64, and
+	// Base64.fromBase64 UTF-8-decodes after atob. Skipping this escaping
+	// corrupts any paste whose compressed stream contains high bytes.
+	var utob strings.Builder
+	utob.Grow(len(z.Bytes()) * 3 / 2)
+	for _, b := range z.Bytes() {
+		if b < 0x80 {
+			utob.WriteByte(b)
+		} else {
+			utob.WriteRune(rune(b)) // rune(b) for 0x80..0xFF encodes as 2 UTF-8 bytes
+		}
+	}
+	plain := base64.StdEncoding.EncodeToString([]byte(utob.String()))
 
 	// AES-256-GCM, 16-byte IV, tag appended (Go's Seal appends the tag).
 	block, err := aes.NewCipher(key)

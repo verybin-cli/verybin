@@ -19,7 +19,14 @@ const iv = crypto.randomBytes(16);    // defaults: randomWords(4)
 const key = crypto.pbkdf2Sync(passStr, salt, 10000, 32, 'sha256'); // iter: 1E4
 
 // compress(): Base64(RawDeflate(utf8(text)))
-const compressed = zlib.deflateRawSync(Buffer.from(text, 'utf8')).toString('base64');
+// compress(): deflate, then Base64.toBase64 = btoa(utob(u)) — UTF-8-escape
+// every byte ≥ 0x80 before base64 (matches verybin's base64-2.4.5 pairing)
+const deflated = zlib.deflateRawSync(Buffer.from(text, 'utf8'));
+const utobbed = deflated.toString('latin1').replace(/[^\x00-\x7F]/g, (ch) => {
+  const cc = ch.charCodeAt(0);
+  return String.fromCharCode(192 | (cc >> 6)) + String.fromCharCode(128 | (cc & 63));
+});
+const compressed = Buffer.from(utobbed, 'latin1').toString('base64');
 // AES-256-GCM, 128-bit tag appended to ciphertext (sjcl.mode.gcm: concat(data, tag))
 const c = crypto.createCipheriv('aes-256-gcm', key, iv);
 const ct = Buffer.concat([c.update(compressed), c.final(), c.getAuthTag()]);
