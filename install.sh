@@ -12,7 +12,9 @@ DEST="${VERYBIN_INSTALL_DIR:-/usr/local/bin}"
 case "$(uname -s)/$(uname -m)" in
   Linux/x86_64) ASSET=verybin-linux-amd64 ;;
   Linux/aarch64 | Linux/arm64) ASSET=verybin-linux-arm64 ;;
-  *) echo "Error: unsupported platform $(uname -s)/$(uname -m); releases cover Linux amd64/arm64 only." >&2; exit 1 ;;
+  Darwin/x86_64) ASSET=verybin-darwin-amd64 ;;
+  Darwin/arm64) ASSET=verybin-darwin-arm64 ;;
+  *) echo "Error: unsupported platform $(uname -s)/$(uname -m); releases cover Linux and macOS (amd64/arm64) only." >&2; exit 1 ;;
 esac
 
 BASE="https://github.com/$REPO/releases/latest/download"
@@ -31,7 +33,11 @@ echo "Downloading $ASSET ..."
 fetch "$BASE/$ASSET" "$TMP/$ASSET"
 fetch "$BASE/SHA256SUMS" "$TMP/SHA256SUMS"
 
-(cd "$TMP" && sha256sum --quiet --ignore-missing -c SHA256SUMS) ||
+case "$(uname)" in
+  Darwin) SHASUM="shasum -a 256" ;;
+  *) SHASUM="sha256sum" ;;
+esac
+(cd "$TMP" && $SHASUM --quiet --ignore-missing -c SHA256SUMS) ||
   { echo "Error: checksum verification failed for $ASSET" >&2; exit 1; }
 
 if [ "$(id -u)" = 0 ] || { [ -d "$DEST" ] && [ -w "$DEST" ]; }; then

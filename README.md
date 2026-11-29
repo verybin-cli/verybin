@@ -1,7 +1,7 @@
 # Verybin CLI
 
 Minimal encrypted-paste CLI for [verybin.com](https://www.verybin.com/).
-Pure Go, zero runtime dependencies — a single static Linux binary.
+Pure Go, zero runtime dependencies — a single static binary for Linux and macOS.
 
 Data is encrypted **client-side** (AES-256-GCM, PBKDF2-HMAC-SHA256) exactly
 like the verybin web frontend (SJCL-compatible wire format); the
@@ -10,7 +10,7 @@ URL fragment, which is never sent to the server.
 
 ## Install
 
-One-liner (Linux amd64/arm64; verifies the SHA256 checksum, uses sudo only when needed):
+One-liner (Linux and macOS, amd64/arm64; verifies the SHA256 checksum, uses sudo only when needed):
 
 ```sh
 curl -fsSL https://github.com/verybin-cli/verybin/releases/latest/download/install.sh | sh
@@ -24,8 +24,10 @@ sudo install -m 755 verybin-linux-amd64 /usr/local/bin/verybin
 verybin --version
 ```
 
-Replace `amd64` with `arm64` on ARM machines. Set `VERYBIN_INSTALL_DIR` to
-install somewhere other than `/usr/local/bin`.
+Replace `verybin-linux-amd64` with the asset for your platform:
+`verybin-linux-arm64`, `verybin-darwin-amd64`, or `verybin-darwin-arm64`
+(Apple Silicon). Set `VERYBIN_INSTALL_DIR` to install somewhere other than
+`/usr/local/bin`.
 
 ## Usage
 
