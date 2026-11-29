@@ -60,6 +60,20 @@ tail -n 100 /var/log/syslog | verybin > paste-url.txt
 - HTTPS certificate verification is always on (no skip flag exists)
 - passwords are typed interactively on the TTY, never passed via argv
 
+## Credentials in output
+
+- The paste URL contains the decryption key — anyone holding it can read the
+  paste. Treat it like a secret.
+- `--json` additionally prints the server's `deletetoken`, which can delete
+  the paste. Keep JSON output private.
+
+## Burn after reading
+
+`--burn` pastes self-destruct on first successful view. Link-preview bots
+(chat apps, mail scanners) fetch URLs automatically and can consume a burn
+paste before the recipient opens it. Prefer `--expire` for links shared in
+places that generate previews.
+
 ## Build
 
 ```sh
@@ -75,3 +89,7 @@ sysroot needed.
   limits and expiry caps — its error message is passed through verbatim.
 - `probe.mjs` is the standalone Node script used to verify the wire format
   against verybin.com end-to-end (upload → browser decrypt).
+
+## License
+
+MIT — see [LICENSE](LICENSE).

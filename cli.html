@@ -139,6 +139,8 @@ tail -n 100 /var/log/syslog | verybin | xargs -I {} echo "Paste: {}"</code></pre
     <li>No plaintext temp files; the key is printed exactly once, to stdout</li>
     <li>TLS certificate verification is always on — there is no skip flag</li>
     <li>Passwords are typed interactively, never passed as arguments</li>
+    <li>The URL holds the decryption key and <code>--json</code> adds a deletetoken — treat both as credentials</li>
+    <li>Burn-after-reading pastes can be consumed by link-preview bots (chat apps, mail scanners) before the recipient opens them</li>
   </ul>
 
   <h2>How it works</h2>

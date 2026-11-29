@@ -34,14 +34,16 @@ fetch "$BASE/SHA256SUMS" "$TMP/SHA256SUMS"
 (cd "$TMP" && sha256sum --quiet --ignore-missing -c SHA256SUMS) ||
   { echo "Error: checksum verification failed for $ASSET" >&2; exit 1; }
 
-if [ "$(id -u)" = 0 ] || [ -d "$DEST" ] && [ -w "$DEST" ]; then
-  INSTALL="install"
+if [ "$(id -u)" = 0 ] || { [ -d "$DEST" ] && [ -w "$DEST" ]; }; then
+  mkdir -p "$DEST"
+  install -m 755 "$TMP/$ASSET" "$DEST/verybin"
 else
   echo "Installing to $DEST (needs sudo) ..."
-  INSTALL="sudo install"
+  command -v sudo >/dev/null 2>&1 ||
+    { echo "Error: destination is not writable and sudo is unavailable" >&2; exit 1; }
+  sudo mkdir -p "$DEST"
+  sudo install -m 755 "$TMP/$ASSET" "$DEST/verybin"
 fi
-mkdir -p "$DEST"
-$INSTALL -m 755 "$TMP/$ASSET" "$DEST/verybin"
 
 "$DEST/verybin" --version
 echo "Installed. Try: echo hello | verybin"

@@ -37,7 +37,7 @@ import (
 )
 
 const (
-	version       = "0.1.1"
+	version       = "0.1.2"
 	defaultServer = "https://www.verybin.com/"
 	iterations    = 10000 // SJCL default iter 1E4 — must match the site's frontend
 )
@@ -226,21 +226,29 @@ func main() {
 		os.Exit(2)
 	}
 
-	var data []byte
-	var err error
-	if f.NArg() == 1 {
-		data, err = os.ReadFile(f.Arg(0))
+	// One limited read for both stdin and files: a multi-GB file arg must not
+	// be slurped into memory before the size check.
+	readLimited := func(r io.Reader, what string) []byte {
+		data, err := io.ReadAll(io.LimitReader(r, maxSize+1))
 		if err != nil {
-			die("read %s: %v", f.Arg(0), err)
+			die("read %s: %v", what, err)
 		}
-	} else {
-		data, err = io.ReadAll(io.LimitReader(os.Stdin, maxSize+1))
-		if err != nil {
-			die("read stdin: %v", err)
+		if len(data) > maxSize {
+			die("input exceeds %d MiB client limit; split it into smaller pastes", maxSize>>20)
 		}
+		return data
 	}
-	if len(data) > maxSize {
-		die("input exceeds %d MiB client limit; split it into smaller pastes", maxSize>>20)
+
+	var data []byte
+	if f.NArg() == 1 {
+		file, err := os.Open(f.Arg(0))
+		if err != nil {
+			die("open %s: %v", f.Arg(0), err)
+		}
+		data = readLimited(file, f.Arg(0))
+		file.Close()
+	} else {
+		data = readLimited(os.Stdin, "stdin")
 	}
 	if len(bytes.TrimSpace(data)) == 0 {
 		die("refusing to upload empty input")
@@ -262,16 +270,34 @@ func main() {
 	if err != nil {
 		die("invalid --server: %v", err)
 	}
-	client := &http.Client{Timeout: 30 * time.Second}
+	if base.User != nil {
+		die("--server must not contain username or password")
+	}
+	host := base.Hostname()
+	if base.Scheme != "https" && host != "localhost" && host != "127.0.0.1" && host != "::1" {
+		die("--server must use HTTPS (got %s://); plaintext HTTP would leak the ciphertext and metadata", base.Scheme)
+	}
+	// Only follow same-host redirects: a compromised server must not be able
+	// to forward the encrypted blob anywhere else.
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if req.URL.Host != via[0].URL.Host || req.URL.Scheme != "https" {
+				return fmt.Errorf("server redirected to %s; not following", req.URL)
+			}
+			if len(via) >= 3 {
+				return fmt.Errorf("stopped after 3 redirects")
+			}
+			return nil
+		},
+	}
 	req, err := http.NewRequest(http.MethodPost, base.String(), strings.NewReader(form.Encode()))
 	if err != nil {
 		die("build request: %v", err)
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("X-Requested-With", "JSONHttpRequest")
-	// ponytail: browser UA verified to pass verybin's bot filter; keep until a
-	// custom UA (e.g. verybin-cli/1.0) is confirmed to pass.
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+	req.Header.Set("User-Agent", "verybin-cli/"+version)
 
 	resp, err := client.Do(req)
 	if err != nil {
