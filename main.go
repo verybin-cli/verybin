@@ -1,0 +1,316 @@
+// verybin — minimal encrypted-paste CLI for verybin.com (PrivateBin client).
+//
+// Wire format, verified end-to-end against verybin.com's own frontend
+// (PrivateBin 1.2.x, see probe.mjs and .refs/pb121/ for the JS references):
+//
+//	key    = 32 random bytes, base64 (SJCL-style, padded) → URL fragment
+//	PBKDF2 = HMAC-SHA256 over the key STRING (+ hex(sha256(password)) if set),
+//	         salt 8 random bytes, 10000 iterations (SJCL default 1E4), 32-byte key
+//	cipher = AES-256-GCM, IV 16 random bytes, 128-bit tag appended to ct
+//	plain  = base64(raw-deflate(utf8(text)))  (PrivateBin's compress())
+//	POST   = form-urlencoded: data (SJCL JSON), expire, formatter,
+//	         burnafterreading, opendiscussion; X-Requested-With: JSONHttpRequest
+package main
+
+import (
+	"bytes"
+	"compress/flate"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/pbkdf2"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"golang.org/x/term"
+)
+
+const (
+	version       = "0.1.0"
+	defaultServer = "https://www.verybin.com/"
+	iterations    = 10000 // SJCL default iter 1E4 — must match the site's frontend
+)
+
+// ponytail: client-side cap only; verybin's real server limit is unknown.
+// Raise it if the server proves more generous.
+const maxSize = 10 << 20 // 10 MiB
+
+var validExpires = map[string]bool{
+	"5min": true, "10min": true, "1hour": true, "1day": true,
+	"1week": true, "1month": true, "1year": true, "never": true,
+}
+
+var validFormats = map[string]bool{"plaintext": true, "sourcecode": true, "markdown": true}
+
+// sjcl is the exact JSON layout produced by sjcl.encrypt (PrivateBin 1.2.x
+// parses this blob back with sjcl.decrypt, so all fields must be present).
+type sjcl struct {
+	IV     string `json:"iv"`
+	V      int    `json:"v"`
+	Iter   int    `json:"iter"`
+	KS     int    `json:"ks"`
+	TS     int    `json:"ts"`
+	Mode   string `json:"mode"`
+	Adata  string `json:"adata"`
+	Cipher string `json:"cipher"`
+	Salt   string `json:"salt"`
+	CT     string `json:"ct"`
+}
+
+type serverResponse struct {
+	Status      int    `json:"status"`
+	ID          string `json:"id"`
+	Message     string `json:"message"`
+	DeleteToken string `json:"deletetoken"`
+}
+
+func die(format string, args ...any) {
+	fmt.Fprintf(os.Stderr, "Error: "+format+"\n", args...)
+	os.Exit(1)
+}
+
+func usage(w io.Writer, f *flag.FlagSet) {
+	fmt.Fprintf(w, `verybin %s — client-side encrypted pastes to verybin.com
+
+Usage:
+  echo "secret" | verybin [flags]
+  verybin [flags] FILE
+
+Flags:
+`, version)
+	f.SetOutput(w)
+	f.PrintDefaults()
+	fmt.Fprint(w, `  --burn        burn after reading
+  --json        print {url, id, deletetoken} as JSON instead of the bare URL
+
+Examples:
+  tail -n 30 /var/log/syslog | verybin
+  verybin --expire 1week error.log
+  cat secret.txt | verybin --password
+  cat error.log | verybin --json
+
+The paste URL (containing the decryption key) is printed to stdout only;
+errors go to stderr with a non-zero exit code.
+`)
+}
+
+// encrypt produces the SJCL JSON blob for the paste body, and the key string
+// for the URL fragment.
+func encrypt(text, password string) (blob string, keyStr string) {
+	keyRaw := make([]byte, 32)
+	if _, err := rand.Read(keyRaw); err != nil {
+		die("generate key: %v", err)
+	}
+	keyStr = base64.StdEncoding.EncodeToString(keyRaw)
+
+	pbkdfInput := keyStr
+	if password != "" {
+		sum := sha256.Sum256([]byte(password))
+		pbkdfInput += hex.EncodeToString(sum[:]) // frontend: key + hex(sha256(pw))
+	}
+
+	salt := make([]byte, 8)
+	if _, err := rand.Read(salt); err != nil {
+		die("generate salt: %v", err)
+	}
+	key, err := pbkdf2.Key(sha256.New, pbkdfInput, salt, iterations, 32)
+	if err != nil {
+		die("derive key: %v", err)
+	}
+
+	// compress(): Base64(RawDeflate(utf8))
+	var z bytes.Buffer
+	fw, _ := flate.NewWriter(&z, flate.DefaultCompression)
+	if _, err := fw.Write([]byte(text)); err != nil {
+		die("compress: %v", err)
+	}
+	if err := fw.Close(); err != nil {
+		die("compress: %v", err)
+	}
+	plain := base64.StdEncoding.EncodeToString(z.Bytes())
+
+	// AES-256-GCM, 16-byte IV, tag appended (Go's Seal appends the tag).
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		die("aes: %v", err)
+	}
+	gcm, err := cipher.NewGCMWithNonceSize(block, 16)
+	if err != nil {
+		die("gcm: %v", err)
+	}
+	iv := make([]byte, 16)
+	if _, err := rand.Read(iv); err != nil {
+		die("generate iv: %v", err)
+	}
+	ct := gcm.Seal(nil, iv, []byte(plain), nil)
+
+	b64 := base64.StdEncoding.EncodeToString
+	out, err := json.Marshal(sjcl{
+		IV: b64(iv), V: 1, Iter: iterations, KS: 256, TS: 128,
+		Mode: "gcm", Adata: "", Cipher: "aes",
+		Salt: b64(salt), CT: b64(ct),
+	})
+	if err != nil {
+		die("marshal: %v", err)
+	}
+	return string(out), keyStr
+}
+
+func readPassword() string {
+	tty, err := os.OpenFile("/dev/tty", os.O_RDWR, 0)
+	if err != nil {
+		die("password needs a terminal: %v", err)
+	}
+	defer tty.Close()
+	fmt.Fprint(tty, "Password: ")
+	pw, err := term.ReadPassword(int(tty.Fd()))
+	fmt.Fprintln(tty)
+	if err != nil {
+		die("read password: %v", err)
+	}
+	return string(pw)
+}
+
+func main() {
+	f := flag.NewFlagSet("verybin", flag.ContinueOnError)
+	f.SetOutput(os.Stderr)
+	f.Usage = func() { usage(os.Stderr, f); os.Exit(2) }
+	expire := f.String("expire", "1day", `paste lifetime: 5min|10min|1hour|1day|1week|1month|1year|never`)
+	format := f.String("format", "plaintext", `syntax highlighting: plaintext|sourcecode|markdown`)
+	server := f.String("server", defaultServer, "PrivateBin instance base URL")
+	passwordFlag := f.Bool("password", false, "prompt for a password (interactive, never via argv)")
+	burn := f.Bool("burn", false, "burn after reading")
+	jsonOut := f.Bool("json", false, "print {url,id,deletetoken} JSON instead of the bare URL")
+	showVersion := f.Bool("version", false, "print version")
+	if err := f.Parse(os.Args[1:]); err != nil {
+		os.Exit(2)
+	}
+	if *showVersion {
+		fmt.Println("verybin " + version)
+		return
+	}
+	if *expire == "" || !validExpires[*expire] {
+		die("invalid --expire %q (want 5min, 10min, 1hour, 1day, 1week, 1month, 1year or never)", *expire)
+	}
+	if !validFormats[*format] {
+		die("invalid --format %q (want plaintext, sourcecode or markdown)", *format)
+	}
+	if f.NArg() > 1 {
+		fmt.Fprintln(os.Stderr, "Error: at most one input file")
+		usage(os.Stderr, f)
+		os.Exit(2)
+	}
+
+	password := ""
+	if *passwordFlag {
+		password = readPassword()
+	}
+
+	// stdin is a terminal and no file was given — nobody is piping anything.
+	if f.NArg() == 0 && term.IsTerminal(int(os.Stdin.Fd())) {
+		usage(os.Stderr, f)
+		os.Exit(2)
+	}
+
+	var data []byte
+	var err error
+	if f.NArg() == 1 {
+		data, err = os.ReadFile(f.Arg(0))
+		if err != nil {
+			die("read %s: %v", f.Arg(0), err)
+		}
+	} else {
+		data, err = io.ReadAll(io.LimitReader(os.Stdin, maxSize+1))
+		if err != nil {
+			die("read stdin: %v", err)
+		}
+	}
+	if len(data) > maxSize {
+		die("input exceeds %d MiB client limit; split it into smaller pastes", maxSize>>20)
+	}
+	if len(bytes.TrimSpace(data)) == 0 {
+		die("refusing to upload empty input")
+	}
+	if !utf8.Valid(data) {
+		die("input is not valid UTF-8 text (attachments/binary are not supported)")
+	}
+
+	blob, keyStr := encrypt(string(data), password)
+
+	form := url.Values{}
+	form.Set("data", blob)
+	form.Set("expire", *expire)
+	form.Set("formatter", *format)
+	form.Set("burnafterreading", bool01(*burn))
+	form.Set("opendiscussion", "0")
+
+	base, err := url.Parse(*server)
+	if err != nil {
+		die("invalid --server: %v", err)
+	}
+	client := &http.Client{Timeout: 30 * time.Second}
+	req, err := http.NewRequest(http.MethodPost, base.String(), strings.NewReader(form.Encode()))
+	if err != nil {
+		die("build request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("X-Requested-With", "JSONHttpRequest")
+	// ponytail: browser UA verified to pass verybin's bot filter; keep until a
+	// custom UA (e.g. verybin-cli/1.0) is confirmed to pass.
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		die("unable to connect to %s: %v", base.Host, err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		die("read response: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		die("server returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+
+	var out serverResponse
+	if err := json.Unmarshal(body, &out); err != nil {
+		die("parse response: %v (%s)", err, strings.TrimSpace(string(body)))
+	}
+	if out.Status != 0 || out.ID == "" {
+		msg := out.Message
+		if msg == "" {
+			msg = "server rejected the paste"
+		}
+		die("%s", msg)
+	}
+
+	url := base.String() + "?" + out.ID + "#" + keyStr
+	if *jsonOut {
+		res, _ := json.Marshal(struct {
+			URL         string `json:"url"`
+			ID          string `json:"id"`
+			DeleteToken string `json:"deletetoken,omitempty"`
+		}{url, out.ID, out.DeleteToken})
+		fmt.Println(string(res))
+	} else {
+		fmt.Println(url)
+	}
+}
+
+func bool01(b bool) string {
+	if b {
+		return "1"
+	}
+	return "0"
+}

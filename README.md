@@ -1,0 +1,78 @@
+# verybin
+
+Minimal encrypted-paste CLI for [verybin.com](https://www.verybin.com/).
+Pure Go, zero runtime dependencies — a single static Linux binary.
+
+Data is encrypted **client-side** (AES-256-GCM, PBKDF2-HMAC-SHA256) exactly like
+the verybin web frontend (PrivateBin 1.2.x, SJCL-compatible wire format); the
+server never sees plaintext or the key. The decryption key lives only in the
+URL fragment, which is never sent to the server.
+
+## Install
+
+One-liner (Linux amd64/arm64; verifies the SHA256 checksum, uses sudo only when needed):
+
+```sh
+curl -fsSL https://github.com/YOUR_GITHUB_USER/verybin/releases/latest/download/install.sh | sh
+```
+
+Manual install:
+
+```sh
+curl -fsSLO https://github.com/YOUR_GITHUB_USER/verybin/releases/latest/download/verybin-linux-amd64
+sudo install -m 755 verybin-linux-amd64 /usr/local/bin/verybin
+verybin --version
+```
+
+Replace `amd64` with `arm64` on ARM machines.
+
+Before publishing: set `REPO` in `install.sh` to the real `owner/repo`, and
+upload `install.sh`, both binaries and `SHA256SUMS` as release assets
+(`releases/latest/download/...` resolves automatically). A custom domain such
+as `verybin-cli.com` is just DNS/GitHub Pages in front of the same script —
+the installer itself doesn't change.
+
+## Usage
+
+```sh
+echo "Hello verybin" | verybin                     # from a pipe (default: expires in 1 day)
+tail -n 30 /var/log/apache2/error.log | verybin    # log to shareable link
+verybin < error.log                                # from a file
+verybin --expire 1week error.log                   # 5min|10min|1hour|1day|1week|1month|1year|never
+cat secret.txt | verybin --password                # interactive prompt, never in argv/history
+cat secret.txt | verybin --burn                    # burn after reading
+cat error.log | verybin --json                     # {"url":...,"id":...,"deletetoken":...}
+```
+
+The URL is printed to stdout only; errors go to stderr with a non-zero exit
+code, so it composes cleanly in pipelines:
+
+```sh
+tail -n 100 /var/log/syslog | verybin | xargs -I {} echo "Paste: {}"
+tail -n 100 /var/log/syslog | verybin > paste-url.txt
+```
+
+## Safety defaults
+
+- refuses empty input; prints help when stdin is a terminal (won't hang waiting)
+- 10 MiB client-side upload limit; rejects non-UTF-8 input (binary not supported)
+- defaults to 1-day expiry to limit exposure of sensitive logs
+- never writes plaintext temp files; the key is only ever printed once, to stdout
+- HTTPS certificate verification is always on (no skip flag exists)
+- passwords are typed interactively on the TTY, never passed via argv
+
+## Build
+
+```sh
+./build.sh   # produces dist/verybin-linux-{amd64,arm64} + SHA256SUMS
+```
+
+Requires Go ≥ 1.24. Cross-compilation is pure Go (`CGO_ENABLED=0`), no
+sysroot needed.
+
+## Notes
+
+- The client upload limit is local; the server may enforce its own smaller
+  limits and expiry caps — its error message is passed through verbatim.
+- `probe.mjs` is the standalone Node script used to verify the wire format
+  against verybin.com end-to-end (upload → browser decrypt).
