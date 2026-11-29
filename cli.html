@@ -126,7 +126,7 @@ tail -n 100 /var/log/syslog | verybin | xargs -I {} echo "Paste: {}"</code></pre
     <tr><td><code>--password</code></td><td>Prompt for a password interactively on the TTY; derived into the key, never sent to the server</td></tr>
     <tr><td><code>--burn</code></td><td>Burn after reading — the paste self-destructs on first view</td></tr>
     <tr><td><code>--json</code></td><td>Print <code>{"url", "id", "deletetoken"}</code> instead of the bare URL</td></tr>
-    <tr><td><code>--server</code></td><td>PrivateBin instance base URL (default <code>https://www.verybin.com/</code>)</td></tr>
+    <tr><td><code>--server</code></td><td>PrivateBin instance base URL (default <code>https://www.verybin.com/</code>); must be HTTPS, localhost exempt</td></tr>
     <tr><td><code>--version</code></td><td>Print version</td></tr>
     <tr><td><code>--help</code></td><td>Show help and exit</td></tr>
   </table>

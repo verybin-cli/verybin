@@ -1,6 +1,6 @@
 #!/bin/sh
 # verybin installer
-#   curl -fsSL https://github.com/YOUR_GITHUB_USER/verybin/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/verybin-cli/verybin/releases/latest/download/install.sh | sh
 # Downloads the binary for this platform from GitHub Releases, verifies it
 # against SHA256SUMS, and installs to /usr/local/bin (sudo if needed).
 set -eu

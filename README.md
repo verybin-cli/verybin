@@ -1,4 +1,4 @@
-# verybin
+# Verybin CLI
 
 Minimal encrypted-paste CLI for [verybin.com](https://www.verybin.com/).
 Pure Go, zero runtime dependencies — a single static Linux binary.
@@ -24,12 +24,8 @@ sudo install -m 755 verybin-linux-amd64 /usr/local/bin/verybin
 verybin --version
 ```
 
-Replace `amd64` with `arm64` on ARM machines.
-
-Release assets: `install.sh`, both binaries and `SHA256SUMS`
-(`releases/latest/download/...` always resolves to the newest release). A
-custom domain such as `verybin-cli.com` is just DNS/GitHub Pages in front of
-the same script — the installer itself doesn't change.
+Replace `amd64` with `arm64` on ARM machines. Set `VERYBIN_INSTALL_DIR` to
+install somewhere other than `/usr/local/bin`.
 
 ## Usage
 
@@ -57,7 +53,8 @@ tail -n 100 /var/log/syslog | verybin > paste-url.txt
 - 5 MiB client-side upload limit; rejects non-UTF-8 input (binary not supported)
 - defaults to 1-day expiry to limit exposure of sensitive logs
 - never writes plaintext temp files; the key is only ever printed once, to stdout
-- HTTPS certificate verification is always on (no skip flag exists)
+- `--server` must be HTTPS (localhost exempt); redirects are followed only
+  within the same HTTPS host, and certificate verification is always on
 - passwords are typed interactively on the TTY, never passed via argv
 
 ## Credentials in output
@@ -77,11 +74,19 @@ places that generate previews.
 ## Build
 
 ```sh
-./build.sh   # produces dist/verybin-linux-{amd64,arm64} + SHA256SUMS
+./build.sh   # produces dist/: verybin-linux-{amd64,arm64}, install.sh, SHA256SUMS
 ```
 
 Requires Go ≥ 1.24. Cross-compilation is pure Go (`CGO_ENABLED=0`), no
 sysroot needed.
+
+## Release
+
+Releases are automated: pushing a `vX.Y.Z` tag triggers GitHub Actions to run
+`build.sh` and publish a release with `install.sh`, both binaries and
+`SHA256SUMS` as assets (`releases/latest/download/...` always resolves to the
+newest release). A custom domain such as `verybin-cli.com` is just DNS/GitHub
+Pages in front of the same script — the installer doesn't change.
 
 ## Notes
 

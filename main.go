@@ -190,7 +190,7 @@ func main() {
 	help := f.Bool("help", false, "show this help and exit")
 	expire := f.String("expire", "1day", `paste lifetime: 5min|1hour|1day|1week|1month|1year|never`)
 	format := f.String("format", "plaintext", `syntax highlighting: plaintext|sourcecode|markdown`)
-	server := f.String("server", defaultServer, "PrivateBin instance base URL")
+	server := f.String("server", defaultServer, "PrivateBin instance base URL (HTTPS only, localhost exempt)")
 	passwordFlag := f.Bool("password", false, "prompt for a password (interactive, never via argv)")
 	burn := f.Bool("burn", false, "burn after reading")
 	jsonOut := f.Bool("json", false, "print {url,id,deletetoken} JSON instead of the bare URL")
