@@ -6,7 +6,7 @@
 set -eu
 
 # TODO: set to the real "owner/repo" before publishing the release.
-REPO="YOUR_GITHUB_USER/verybin"
+REPO="verybin-cli/verybin"
 DEST="${VERYBIN_INSTALL_DIR:-/usr/local/bin}"
 
 case "$(uname -s)/$(uname -m)" in

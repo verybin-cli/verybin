@@ -13,24 +13,23 @@ URL fragment, which is never sent to the server.
 One-liner (Linux amd64/arm64; verifies the SHA256 checksum, uses sudo only when needed):
 
 ```sh
-curl -fsSL https://github.com/YOUR_GITHUB_USER/verybin/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/verybin-cli/verybin/releases/latest/download/install.sh | sh
 ```
 
 Manual install:
 
 ```sh
-curl -fsSLO https://github.com/YOUR_GITHUB_USER/verybin/releases/latest/download/verybin-linux-amd64
+curl -fsSLO https://github.com/verybin-cli/verybin/releases/latest/download/verybin-linux-amd64
 sudo install -m 755 verybin-linux-amd64 /usr/local/bin/verybin
 verybin --version
 ```
 
 Replace `amd64` with `arm64` on ARM machines.
 
-Before publishing: set `REPO` in `install.sh` to the real `owner/repo`, and
-upload `install.sh`, both binaries and `SHA256SUMS` as release assets
-(`releases/latest/download/...` resolves automatically). A custom domain such
-as `verybin-cli.com` is just DNS/GitHub Pages in front of the same script —
-the installer itself doesn't change.
+Release assets: `install.sh`, both binaries and `SHA256SUMS`
+(`releases/latest/download/...` always resolves to the newest release). A
+custom domain such as `verybin-cli.com` is just DNS/GitHub Pages in front of
+the same script — the installer itself doesn't change.
 
 ## Usage
 
