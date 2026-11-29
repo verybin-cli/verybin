@@ -28,7 +28,7 @@ fetch() {
 }
 
 echo "Downloading $ASSET ..."
-fetch "$BASE/$ASSET" "$TMP/verybin"
+fetch "$BASE/$ASSET" "$TMP/$ASSET"
 fetch "$BASE/SHA256SUMS" "$TMP/SHA256SUMS"
 
 (cd "$TMP" && sha256sum --quiet --ignore-missing -c SHA256SUMS) ||
@@ -41,7 +41,7 @@ else
   INSTALL="sudo install"
 fi
 mkdir -p "$DEST"
-$INSTALL -m 755 "$TMP/verybin" "$DEST/verybin"
+$INSTALL -m 755 "$TMP/$ASSET" "$DEST/verybin"
 
 "$DEST/verybin" --version
 echo "Installed. Try: echo hello | verybin"
