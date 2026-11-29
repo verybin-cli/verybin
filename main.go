@@ -81,7 +81,7 @@ func die(format string, args ...any) {
 }
 
 func usage(w io.Writer, f *flag.FlagSet) {
-	fmt.Fprintf(w, `verybin %s — client-side encrypted pastes to verybin.com
+	fmt.Fprintf(w, `Verybin CLI %s — client-side encrypted pastes to verybin.com
 
 Usage:
   echo "secret" | verybin [flags]
@@ -91,9 +91,7 @@ Flags:
 `, version)
 	f.SetOutput(w)
 	f.PrintDefaults()
-	fmt.Fprint(w, `  --burn        burn after reading
-  --json        print {url, id, deletetoken} as JSON instead of the bare URL
-
+	fmt.Fprint(w, `
 Examples:
   tail -n 30 /var/log/syslog | verybin
   verybin --expire 1week error.log
@@ -186,6 +184,7 @@ func main() {
 	f := flag.NewFlagSet("verybin", flag.ContinueOnError)
 	f.SetOutput(os.Stderr)
 	f.Usage = func() { usage(os.Stderr, f); os.Exit(2) }
+	help := f.Bool("help", false, "show this help and exit")
 	expire := f.String("expire", "1day", `paste lifetime: 5min|10min|1hour|1day|1week|1month|1year|never`)
 	format := f.String("format", "plaintext", `syntax highlighting: plaintext|sourcecode|markdown`)
 	server := f.String("server", defaultServer, "PrivateBin instance base URL")
@@ -198,6 +197,10 @@ func main() {
 	}
 	if *showVersion {
 		fmt.Println("verybin " + version)
+		return
+	}
+	if *help {
+		usage(os.Stdout, f)
 		return
 	}
 	if *expire == "" || !validExpires[*expire] {
