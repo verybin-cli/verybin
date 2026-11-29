@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="verybin — encrypted pastes to verybin.com from the Linux command line. Single static binary, zero runtime dependencies, client-side AES-256-GCM.">
+<title>verybin — encrypted pastes from the command line</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --border: #30363d;
+    --text: #c9d1d9; --dim: #8b949e; --accent: #ffe57e; --green: #3fb950;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text); line-height: 1.65;
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 840px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font-size: 2.6rem; letter-spacing: -0.02em; color: var(--accent); }
+  h1 code { font: inherit; }
+  .tagline { color: var(--dim); font-size: 1.15rem; margin: 8px 0 32px; }
+  h2 { font-size: 1.3rem; margin: 48px 0 16px; color: #f0f6fc; }
+  p { margin: 10px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 6px; padding: 2px 6px; color: #e6edf3; white-space: nowrap;
+  }
+  pre {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; overflow-x: auto;
+    font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    line-height: 1.7; margin: 14px 0;
+  }
+  pre code { background: none; border: none; padding: 0; white-space: pre; }
+  .p { color: var(--green); }      /* prompt */
+  .c { color: var(--dim); }        /* comment */
+  .u { color: var(--accent); }     /* url / highlight */
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; }
+  td code { white-space: normal; }
+  ul { padding-left: 22px; } li { margin: 6px 0; }
+  .hero {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px 22px; margin-top: 12px;
+  }
+  .hero .bar { display: flex; gap: 6px; margin-bottom: 14px; }
+  .hero .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--border); }
+  footer { margin-top: 64px; color: var(--dim); font-size: 0.9rem; border-top: 1px solid var(--border); padding-top: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1><code>verybin</code></h1>
+  <p class="tagline">Turn command-line output into end-to-end encrypted share links — one pipe, one URL.</p>
+
+  <div class="hero">
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    <pre><code><span class="p">$</span> tail -n 30 /var/log/nginx/error.log | verybin
+<span class="u">https://www.verybin.com/?a1b2c3d4e5f6a7b8#Kq3fZESA4EkSYgbH6+dzUDvDQkpPrbUXBg3IDSYiMyg=</span>
+
+<span class="c"># open the link in any browser — the paste decrypts client-side</span></code></pre>
+  </div>
+
+  <h2>What is this?</h2>
+  <p>
+    <code>verybin</code> is a small standalone CLI that uploads text to
+    <a href="https://www.verybin.com/">verybin.com</a> (a
+    <a href="https://privatebin.info/">PrivateBin</a> instance) with
+    <strong>client-side encryption</strong>. Everything is encrypted in the binary
+    before it hits the network — the server never sees plaintext, the password,
+    or the decryption key, which lives only in the URL fragment and is never sent.
+  </p>
+  <p>
+    One static binary for Linux amd64 / arm64. No Node.js, no Python, no
+    dependencies — drop it on any VPS and pipe logs into it.
+  </p>
+
+  <h2>Install</h2>
+  <pre><code>curl -fsSL https://github.com/verybin-cli/verybin/releases/latest/download/install.sh | sh</code></pre>
+  <p>
+    The script detects your architecture, verifies the SHA256 checksum, and
+    installs to <code>/usr/local/bin</code> (sudo only if needed). Set
+    <code>VERYBIN_INSTALL_DIR</code> to change the target.
+  </p>
+  <p>Manual install:</p>
+  <pre><code>curl -fsSLO https://github.com/verybin-cli/verybin/releases/latest/download/verybin-linux-amd64
+sudo install -m 755 verybin-linux-amd64 /usr/local/bin/verybin
+verybin --version</code></pre>
+
+  <h2>Usage</h2>
+  <pre><code><span class="c"># pipe anything</span>
+echo "Hello verybin" | verybin
+tail -n 30 /var/log/syslog | verybin
+
+<span class="c"># from a file</span>
+verybin &lt; error.log
+verybin --expire 1week error.log
+
+<span class="c"># password prompt on the TTY — never in argv or shell history</span>
+cat secret.txt | verybin --password
+
+<span class="c"># burn after reading</span>
+cat secret.txt | verybin --burn
+
+<span class="c"># JSON output for scripts</span>
+cat error.log | verybin --json
+<span class="u">{"url":"https://www.verybin.com/?…#…","id":"…","deletetoken":"…"}</span>
+
+<span class="c"># composes cleanly: URL only on stdout, errors on stderr</span>
+tail -n 100 /var/log/syslog | verybin | xargs -I {} echo "Paste: {}"</code></pre>
+
+  <h2>Flags</h2>
+  <table>
+    <tr><th>Flag</th><th>Meaning</th></tr>
+    <tr><td><code>--expire</code></td><td>Paste lifetime: <code>5min</code> <code>10min</code> <code>1hour</code> <code>1day</code> (default) <code>1week</code> <code>1month</code> <code>1year</code> <code>never</code></td></tr>
+    <tr><td><code>--format</code></td><td>Syntax highlighting: <code>plaintext</code> (default), <code>sourcecode</code>, <code>markdown</code></td></tr>
+    <tr><td><code>--password</code></td><td>Prompt for a password interactively on the TTY; derived into the key, never sent to the server</td></tr>
+    <tr><td><code>--burn</code></td><td>Burn after reading — the paste self-destructs on first view</td></tr>
+    <tr><td><code>--json</code></td><td>Print <code>{"url", "id", "deletetoken"}</code> instead of the bare URL</td></tr>
+    <tr><td><code>--server</code></td><td>PrivateBin instance base URL (default <code>https://www.verybin.com/</code>)</td></tr>
+    <tr><td><code>--version</code></td><td>Print version</td></tr>
+  </table>
+
+  <h2>Safety defaults</h2>
+  <ul>
+    <li>Refuses empty input; prints help instead of hanging when stdin is a terminal</li>
+    <li>10 MiB client-side upload limit; rejects non-UTF-8 input</li>
+    <li>Defaults to 1-day expiry to limit the exposure of sensitive logs</li>
+    <li>No plaintext temp files; the key is printed exactly once, to stdout</li>
+    <li>TLS certificate verification is always on — there is no skip flag</li>
+    <li>Passwords are typed interactively, never passed as arguments</li>
+  </ul>
+
+  <h2>How it works</h2>
+  <p>
+    Wire-compatible with verybin's own web frontend (PrivateBin 1.2.x):
+    PBKDF2-HMAC-SHA256 key derivation, AES-256-GCM encryption, DEFLATE
+    compression — implemented in pure Go and verified end-to-end against the
+    site's live frontend, including password and burn-after-reading pastes.
+  </p>
+
+  <h2>Source</h2>
+  <p>
+    Open source at <a href="https://github.com/verybin-cli/verybin">github.com/verybin-cli/verybin</a> —
+    releases, issue tracker and build instructions live there.
+  </p>
+
+  <footer>
+    verybin CLI · client-side encryption, server-side blindness · the key in
+    the URL fragment never leaves your machine
+  </footer>
+
+</div>
+</body>
+</html>
