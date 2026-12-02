@@ -296,7 +296,7 @@ func main() {
 	// Only follow same-host redirects: a compromised server must not be able
 	// to forward the encrypted blob anywhere else.
 	client := &http.Client{
-		Timeout: 30 * time.Second,
+		Timeout: 15 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if req.URL.Host != via[0].URL.Host || req.URL.Scheme != "https" {
 				return fmt.Errorf("server redirected to %s; not following", req.URL)
@@ -315,9 +315,20 @@ func main() {
 	req.Header.Set("X-Requested-With", "JSONHttpRequest")
 	req.Header.Set("User-Agent", "verybin-cli/"+version)
 
-	resp, err := client.Do(req)
-	if err != nil {
-		die("unable to connect to %s: %v", base.Host, err)
+	// Retry once on transient connect/TLS errors (cold DNS/TLS handshake often
+	// times out on first use, succeeds on retry).
+	var resp *http.Response
+	for attempt := 1; ; attempt++ {
+		req.Body = io.NopCloser(strings.NewReader(form.Encode()))
+		resp, err = client.Do(req)
+		if err == nil {
+			break
+		}
+		if attempt >= 2 {
+			die("unable to connect to %s: %v", base.Host, err)
+		}
+		fmt.Fprintf(os.Stderr, "unable to connect to %s (%v), retrying...\n", base.Host, err)
+		time.Sleep(2 * time.Second)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
