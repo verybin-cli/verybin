@@ -23,9 +23,11 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -81,6 +83,17 @@ type serverResponse struct {
 func die(format string, args ...any) {
 	fmt.Fprintf(os.Stderr, "Error: "+format+"\n", args...)
 	os.Exit(1)
+}
+
+// isRetryableConnectError reports whether err happened before the request was
+// sent (DNS, TCP dial, TLS handshake), so a retry cannot duplicate a paste.
+// TLS handshake timeouts are not wrapped in net.OpError, hence the string check.
+func isRetryableConnectError(err error) bool {
+	if strings.Contains(err.Error(), "TLS handshake timeout") {
+		return true
+	}
+	var opErr *net.OpError
+	return errors.As(err, &opErr) && opErr.Op == "dial"
 }
 
 func usage(w io.Writer, f *flag.FlagSet) {
@@ -315,8 +328,10 @@ func main() {
 	req.Header.Set("X-Requested-With", "JSONHttpRequest")
 	req.Header.Set("User-Agent", "verybin-cli/"+version)
 
-	// Retry once on transient connect/TLS errors (cold DNS/TLS handshake often
-	// times out on first use, succeeds on retry).
+	// Retry once on DNS/TCP dial and TLS handshake errors only — these happen
+	// before the request is sent, so the server cannot have created a paste.
+	// A failure later (read/write/reset) may have already produced a paste;
+	// retrying those could create duplicates.
 	var resp *http.Response
 	for attempt := 1; ; attempt++ {
 		req.Body = io.NopCloser(strings.NewReader(form.Encode()))
@@ -324,7 +339,7 @@ func main() {
 		if err == nil {
 			break
 		}
-		if attempt >= 2 {
+		if attempt >= 2 || !isRetryableConnectError(err) {
 			die("unable to connect to %s: %v", base.Host, err)
 		}
 		fmt.Fprintf(os.Stderr, "unable to connect to %s (%v), retrying...\n", base.Host, err)
