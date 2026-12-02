@@ -37,7 +37,7 @@ import (
 )
 
 const (
-	version       = "0.1.5"
+	version       = "0.1.6"
 	defaultServer = "https://www.verybin.com/"
 	iterations    = 10000 // SJCL default iter 1E4 — must match the site's frontend
 )
